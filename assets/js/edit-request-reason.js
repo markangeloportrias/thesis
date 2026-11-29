@@ -13,7 +13,7 @@
     html body .edit-reason-panel textarea{display:block;box-sizing:border-box;width:100%;min-height:135px;margin:0;padding:13px 14px;border:1px solid #bfd1e6;border-radius:10px;background:#f9fbfe;color:#193b64;font:400 14px/1.65 Inter,Arial,sans-serif;resize:vertical;box-shadow:none}
     html body .edit-reason-panel textarea::placeholder{color:#8a9bb1;font-size:13px;font-weight:400}
     html body .edit-reason-panel textarea:focus{outline:none;border-color:#00509d;box-shadow:0 0 0 3px #00509d15;background:#fff}
-    html body .edit-reason-panel .reason-text{margin:0;padding:16px;border:1px solid #dce6f2;border-left:3px solid #ffd000;border-radius:9px;background:#f7faff;color:#24415f;font-size:14px;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+    html body .edit-reason-panel .reason-text{display:block;box-sizing:border-box;width:100%;min-height:135px;margin:0;padding:13px 14px;border:1px solid #bfd1e6;border-radius:10px;background:#f9fbfe;color:#193b64;font:400 14px/1.65 Inter,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
     html body .edit-reason-panel .reason-hint{margin:10px 0 0;color:#6b7f99;font-size:11px;line-height:1.5}
     html body .edit-reason-panel footer{display:flex;justify-content:flex-end;gap:10px;margin:0;padding:16px 24px;border-top:1px solid #e0e9f4;background:#f8fafd}
     html body .edit-reason-panel footer button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:88px;height:38px;margin:0;padding:0 16px;border:1px solid #c2d3e7!important;border-radius:8px;background:#fff!important;color:#24415f!important;font:700 12px/1 Inter,Arial,sans-serif!important;box-shadow:none!important;cursor:pointer}
@@ -32,7 +32,13 @@
       dialog.className = 'edit-reason-panel';
       dialog.setAttribute('aria-label', editable ? 'Reason for edit request' : 'Student edit request reason');
       dialog.innerHTML = `<form><header class="reason-header"><span class="reason-icon" aria-hidden="true"><i class="fas ${editable ? 'fa-pen' : 'fa-comment-dots'}"></i></span><div><h2>${editable ? 'Request Record Edit' : 'Edit Request Reason'}</h2><p class="reason-subtitle">${editable ? 'Send a correction request to your instructor.' : 'Reason provided by the student.'}</p></div></header><div class="reason-body">${editable ? '<label class="reason-label" for="edit-request-reason-input">What needs to be corrected?</label><textarea id="edit-request-reason-input" required maxlength="2000" placeholder="Explain which details need changing and why." aria-describedby="edit-request-reason-hint"></textarea><p class="reason-hint" id="edit-request-reason-hint">Your request will remain pending until your instructor reviews it.</p>' : '<div class="reason-label">Submitted reason</div><p class="reason-text"></p>'}</div><footer><button type="button" class="${editable ? '' : 'reason-primary'}">${editable ? 'Cancel' : 'Close'}</button>${editable ? '<button type="submit" class="reason-primary"><i class="fas fa-paper-plane" aria-hidden="true"></i> Submit Request</button>' : ''}</footer></form>`;
-      if (!editable) dialog.querySelector('.reason-text').textContent = reason || 'No reason was provided for this older request.';
+      if (!editable) {
+        dialog.querySelector('.reason-text').textContent = reason || 'No reason was provided for this older request.';
+        const hint = document.createElement('p');
+        hint.className = 'reason-hint';
+        hint.textContent = 'This is the submitted reason and cannot be edited here.';
+        dialog.querySelector('.reason-body').appendChild(hint);
+      }
       let value = null;
       dialog.querySelector('button[type=button]').onclick = () => dialog.close();
       dialog.querySelector('form').onsubmit = event => {
