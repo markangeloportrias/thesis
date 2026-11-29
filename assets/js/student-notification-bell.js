@@ -13,22 +13,68 @@ document.addEventListener('DOMContentLoaded', async () => {
   header.appendChild(host);
   const toggle = host.querySelector('button'), panel = host.querySelector('section'), list = host.querySelector('.notification-bell-list'), dot = host.querySelector('.notification-bell-dot');
   let notices = [], busy = false;
+  const markAll = document.createElement('button');
+  markAll.type = 'button';
+  markAll.className = 'notification-bell-action';
+  markAll.textContent = 'Mark all as read';
+  panel.querySelector('h3').after(markAll);
+  function markRead(items) {
+    items.forEach(n => seen.add(identity(n)));
+    try { localStorage.setItem(key, JSON.stringify([...seen].slice(-1000))); } catch (_) {}
+    render();
+  }
+  markAll.onclick = () => markRead(notices);
+  function details(n) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'student-bell-details';
+    dialog.setAttribute('aria-label', 'Edit request notification details');
+    const heading = document.createElement('h2');
+    heading.textContent = n.event_type === 'edit_request_approve' ? 'Edit request approved' : 'Edit request rejected';
+    dialog.appendChild(heading);
+    [['Procedure', n.procedure_type], ['Case number', n.case_no], ['Date', n.created_at], ['Message', n.message], ['Remarks', n.remarks]].forEach(([label, value]) => {
+      if (!value) return;
+      const row = document.createElement('p'), title = document.createElement('strong');
+      title.textContent = label + ': ';
+      row.append(title, document.createTextNode(String(value)));
+      dialog.appendChild(row);
+    });
+    const done = document.createElement('button');
+    done.type = 'button';
+    done.textContent = 'Close';
+    done.onclick = () => dialog.close();
+    dialog.appendChild(done);
+    dialog.addEventListener('close', () => { dialog.remove(); toggle.focus(); }, {once:true});
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
   const identity = n => JSON.stringify([n.id, n.request_id, n.event_type, n.created_at, n.procedure_key, n.case_no]);
   function render() {
     const unread = notices.some(n => !seen.has(identity(n)));
     dot.hidden = !unread;
+    markAll.disabled = !unread;
     toggle.setAttribute('aria-label', unread ? 'Edit request notifications: new updates' : 'Edit request notifications');
     list.replaceChildren();
     if (!notices.length) list.textContent = 'No edit request decisions yet.';
     notices.forEach(n => {
-      const item = document.createElement('button');
-      item.type = 'button';
+      const item = document.createElement('article');
       item.className = 'notification-bell-item';
       const title = document.createElement('strong'), text = document.createElement('span');
       title.textContent = n.event_type === 'edit_request_approve' ? 'Edit request approved' : 'Edit request rejected';
       text.textContent = [n.procedure_type, n.case_no ? 'Case ' + n.case_no : '', n.remarks || n.message].filter(Boolean).join(' · ');
       item.append(title, text);
-      item.onclick = () => { close(); switchTab('edit-requests'); };
+      item.classList.toggle('is-unread', !seen.has(identity(n)));
+      const actions = document.createElement('div');
+      actions.className = 'notification-bell-actions';
+      const read = document.createElement('button'), view = document.createElement('button');
+      read.type = view.type = 'button';
+      read.className = view.className = 'notification-bell-action';
+      read.textContent = seen.has(identity(n)) ? 'Read' : 'Mark as read';
+      read.disabled = seen.has(identity(n));
+      read.onclick = () => { markRead([n]); markAll.focus(); };
+      view.textContent = 'Details';
+      view.onclick = () => details(n);
+      actions.append(read, view);
+      item.appendChild(actions);
       list.appendChild(item);
     });
   }
@@ -37,8 +83,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     panel.hidden = !panel.hidden;
     toggle.setAttribute('aria-expanded', String(!panel.hidden));
     if (!panel.hidden) {
-      notices.forEach(n => seen.add(identity(n)));
-      try { localStorage.setItem(key, JSON.stringify([...seen].slice(-1000))); } catch (_) {}
       render();
     }
   };
