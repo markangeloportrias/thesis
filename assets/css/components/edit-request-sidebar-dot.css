@@ -1,0 +1,29 @@
+/* Pending edit-request indicators stay visible in expanded and compact sidebars. */
+html body :is(#sidebarCountRequests, #sidebarNotifDot) { display: none !important; }
+html body :is(#sidebarCountRequests, #sidebarNotifDot)[data-pending="true"] { display: inline-block !important; }
+html body :is(button, a, li):has(> #sidebarCountRequests),
+html body :is(button, a, li):has(> #sidebarNotifDot) {
+  position: relative;
+}
+html body #sidebarCountRequests,
+html body #sidebarNotifDot {
+  position: absolute !important;
+  top: 7px !important;
+  right: 7px !important;
+  width: 10px !important;
+  min-width: 10px !important;
+  height: 10px !important;
+  min-height: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 2px solid #073572 !important;
+  border-radius: 50% !important;
+  background: #ffd000 !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  box-sizing: content-box !important;
+  box-shadow: 0 0 0 1px #ffd000 !important;
+}
