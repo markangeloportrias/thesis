@@ -752,6 +752,7 @@
                       <th>Student ID</th>
                       <th>Procedure Type</th>
                       <th>Case Numbers</th>
+                      <th>Assigned Instructor</th>
                       <th>Status</th>
                       <th>Created</th>
                       <th style="width: 240px">Actions</th>
@@ -6459,6 +6460,7 @@
           <td>${req.studentId || ""}</td>
           <td>${req.type || ""}</td>
           <td>${caseNos}</td>
+          <td>${escapeHtml(req.assigned_instructor_name || "Case link unavailable")}</td>
           <td>${statusBadge}</td>
           <td>${created}</td>
           <td class="action-cell">

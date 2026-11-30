@@ -1659,6 +1659,32 @@ try {
                 ORDER BY ABS(TIMESTAMPDIFF(SECOND, audit_trail.created_at, ?)), audit_trail.id DESC
                 LIMIT 1');
             foreach ($requests as &$request) {
+                if ($user['role'] === 'admin') {
+                    $identity = json_decode((string)($request['record_identity'] ?? ''), true);
+                    if (is_array($identity) && $identity) {
+                        [$selection, $selectionParams] = caseMutationSelection('resolve', $identity, (string)$request['student_id']);
+                    } else {
+                        $selection = "student_id=? AND REPLACE(LOWER(TRIM(procedure_key)), '-', ' ')=? AND archived_at IS NULL";
+                        $selectionParams = [$request['student_id'], editPermissionProcedure((string)$request['procedure_key'])];
+                    }
+                    $assigned = $pdo->prepare("SELECT c.case_no, COALESCE(NULLIF(TRIM(i.display_name), ''), NULLIF(TRIM(i.username), ''), NULLIF(TRIM(c.instructor_name), ''), CASE WHEN NULLIF(TRIM(c.instructor_uid), '') IS NOT NULL THEN 'Instructor name unavailable' ELSE 'Not assigned' END) AS instructor_name FROM (SELECT * FROM case_records WHERE $selection) c LEFT JOIN instructor_accounts i ON i.account_uid=c.instructor_uid");
+                    $assigned->execute($selectionParams);
+                    $numbers = json_decode((string)$request['case_numbers'], true);
+                    $names = [];
+                    foreach ($assigned->fetchAll() as $case) {
+                        if (is_array($identity) && $identity) {
+                            $names[] = $case['instructor_name'];
+                            continue;
+                        }
+                        foreach (is_array($numbers) ? $numbers : [] as $number) {
+                            if (caseNumbersMatch((string)$number, (string)$case['case_no'])) {
+                                $names[] = $case['instructor_name'];
+                                break;
+                            }
+                        }
+                    }
+                    $request['assigned_instructor_name'] = $names ? implode(', ', array_unique($names)) : 'Case link unavailable';
+                }
                 if ($user['role'] === 'student') {
                     $assigned = $pdo->prepare("SELECT c.case_no, COALESCE(NULLIF(TRIM(i.display_name), ''), NULLIF(TRIM(i.username), ''), NULLIF(TRIM(c.instructor_name), ''), CASE WHEN NULLIF(TRIM(c.instructor_uid), '') IS NOT NULL THEN 'Instructor name unavailable' ELSE 'Not assigned' END) AS instructor_name FROM case_records c LEFT JOIN instructor_accounts i ON i.account_uid=c.instructor_uid WHERE c.student_id=? AND REPLACE(LOWER(TRIM(c.procedure_key)), '-', ' ')=? AND c.archived_at IS NULL");
                     $assigned->execute([$request['student_id'], editPermissionProcedure((string)$request['procedure_key'])]);
